@@ -1,0 +1,7 @@
+.build/
+.swiftpm/
+*.xcodeproj/
+Package.resolved
+App/LooseLabels/Info.plist
+App/LooseLabels/LooseLabels.entitlements
+.DS_Store

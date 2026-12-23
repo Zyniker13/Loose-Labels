@@ -1,0 +1,90 @@
+name: LooseLabels
+options:
+  bundleIdPrefix: com.example
+  createIntermediateGroups: true
+packages:
+  LooseLabelsPackage:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+targets:
+  LooseLabels:
+    type: application
+    # One app for iPhone, iPad, and Mac.
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - LooseLabels
+    dependencies:
+      - package: LooseLabelsPackage
+        product: LabelsCore
+    info:
+      path: LooseLabels/Info.plist
+      properties:
+        CFBundleDisplayName: Loose Labels
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSApplicationCategoryType: public.app-category.puzzle-games
+        UILaunchScreen:
+          UIColorName: Wall
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleURLTypes:
+          - CFBundleURLName: Loose Labels telegram
+            CFBundleURLSchemes: [looselabels]
+    entitlements:
+      path: LooseLabels/LooseLabels.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        # Temporary: the shipping bundle ID is assigned when the game gets its App Store record.
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.looselabels
+        PRODUCT_NAME: LooseLabels
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1,2"
+  LooseLabelsTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - LooseLabelsTests
+    dependencies:
+      - target: LooseLabels
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  LooseLabelsUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - LooseLabelsUITests
+    dependencies:
+      - target: LooseLabels
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: LooseLabels
+schemes:
+  LooseLabels:
+    build:
+      targets:
+        LooseLabels: all
+    test:
+      config: Debug
+      targets:
+        - LooseLabelsTests
+        - LooseLabelsUITests
