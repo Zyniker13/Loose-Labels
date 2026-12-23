@@ -27,6 +27,18 @@ final class PlayTests: XCTestCase {
         press(target)
     }
 
+    /// Chooses a slip in the second half, first scrolling it clear of the bar at the bottom.
+    private func choose(_ slip: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let row = element("slip-\(slip)")
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "slip-\(slip) is missing", file: file, line: line)
+        let bar = element("words").frame.minY - 10
+        for _ in 0..<8 where !row.isHittable || row.frame.midY > bar - 8 { scrollDown() }
+        press(row)
+        #if !os(macOS)
+            XCTAssertTrue(row.isSelected, "slip-\(slip) was not chosen", file: file, line: line)
+        #endif
+    }
+
     private func press(_ target: XCUIElement) {
         #if os(macOS)
             target.click()
@@ -79,11 +91,11 @@ final class PlayTests: XCTestCase {
         }
         tap("check")
         tap("lesson-write")
-        for index in [2] { tap("slip-\(index)") }
+        choose(2)
         tap("test")
         XCTAssertTrue(element("vague").waitForExistence(timeout: 10))
         picture("3-vague")
-        for index in [3, 4, 6, 7, 10, 11] { tap("slip-\(index)") }
+        for index in [3, 4, 6, 7, 10, 11] { choose(index) }
         tap("test")
         XCTAssertTrue(element("sent").waitForExistence(timeout: 10))
         tap("lesson-done")
@@ -127,10 +139,17 @@ final class PlayTests: XCTestCase {
         #endif
         tap("write")
         XCTAssertTrue(element("words").waitForExistence(timeout: 60))
-        tap("slip-0")
-        tap("slip-1")
+        choose(0)
+        choose(1)
         picture("8-write")
         tap("test")
         XCTAssertTrue(element("vague").waitForExistence(timeout: 10))
+        // Choosing more slips after a trial leaves the list where it is.
+        choose(6)
+        let place = element("slip-6").frame.minY
+        press(element("slip-6"))
+        press(element("slip-6"))
+        XCTAssertEqual(element("slip-6").frame.minY, place, accuracy: 2)
+        XCTAssertTrue(element("vague").exists)
     }
 }

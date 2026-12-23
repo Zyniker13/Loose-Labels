@@ -46,7 +46,8 @@ struct WriteBoard<Footer: View>: View {
                         .padding(.horizontal, 14)
                         .padding(.bottom, 16)
                     }
-                    .onChange(of: verdict) { withAnimation { scroll.scrollTo("top", anchor: .top) } }
+                    // Only a trial moves the page. Choosing slips must leave the list under the player's finger.
+                    .onChange(of: game.progress.tests) { withAnimation { scroll.scrollTo("top", anchor: .top) } }
                 }
             }
         }
@@ -89,8 +90,8 @@ struct WriteBoard<Footer: View>: View {
                     .accessibilityIdentifier("vague")
                 Text(
                     others == 1
-                        ? "A stranger could label the shelf this way instead. Your telegram fits both."
-                        : "A stranger could label the shelf this way instead. Your telegram fits \(others.formatted()) wrong arrangements in all."
+                        ? "A stranger could label the shelf this way instead. That telegram fits both."
+                        : "A stranger could label the shelf this way instead. That telegram fits \(others.formatted()) wrong arrangements in all."
                 )
                 .fixedSize(horizontal: false, vertical: true)
                 Button("Show the real shelf") { verdict = nil }
@@ -101,7 +102,7 @@ struct WriteBoard<Footer: View>: View {
                 Label("Clear", systemImage: "checkmark.circle.fill")
                     .font(.headline)
                     .accessibilityIdentifier("clear")
-                Text("A stranger would get every label right. You are \(count(over, "word")) over the fewest possible.")
+                Text("A stranger would get every label right. That telegram is \(count(over, "word")) over the fewest possible.")
                     .fixedSize(horizontal: false, vertical: true)
             }
         default: EmptyView()
@@ -142,8 +143,8 @@ struct WriteBoard<Footer: View>: View {
                 refusals += 1
                 return
             }
+            // The last answer stays up while the player looks for slips that rule it out.
             game.toggle(index)
-            verdict = nil
             bumps += 1
         }
     }
