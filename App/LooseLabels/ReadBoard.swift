@@ -80,10 +80,11 @@ struct ReadBoard<Footer: View>: View {
     // MARK: Pieces
 
     private func shelf(canHeight: CGFloat) -> some View {
-        ShelfView(
+        let tap: ((Int) -> Void)? = game.progress.solved ? nil : { tapCan($0) }
+        return ShelfView(
             shelf: game.puzzle.shelf, labels: game.progress.labels, fixed: game.progress.fixed,
             selectedPosition: selectedCan, selectedLabel: selectedLabel,
-            canHeight: canHeight, tap: game.progress.solved ? nil : tapCan,
+            canHeight: canHeight, tap: tap,
             drop: { label, position in place(label, at: position) })
     }
 
