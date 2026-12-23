@@ -12,6 +12,9 @@ enum Look {
     static let shelf = Color("ShelfMetal")
     static let warning = Color("Warning")
 
+    /// Cans beside the slips grow with the window, up to a comfortable size.
+    static func canHeight(in height: CGFloat) -> CGFloat { min(180, max(92, (height - 260) / 3)) }
+
     static let labelFont = Font.system(.callout, design: .serif, weight: .bold)
 }
 
@@ -69,6 +72,8 @@ struct LabelCard: View {
 /// A button that fills its row.
 struct WideButtonStyle: ButtonStyle {
     var isProminent = true
+    /// On a note, a plain button needs a fill that is not paper.
+    var isOnPaper = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -78,7 +83,10 @@ struct WideButtonStyle: ButtonStyle {
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(isProminent ? AnyShapeStyle(Look.wall) : AnyShapeStyle(Look.ink))
-            .background(isProminent ? AnyShapeStyle(Look.ink) : AnyShapeStyle(Look.paper), in: .rect(cornerRadius: 8))
+            .background(
+                isProminent ? AnyShapeStyle(Look.ink) : AnyShapeStyle(isOnPaper ? Look.wall : Look.paper),
+                in: .rect(cornerRadius: 8)
+            )
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
             .contentShape(.rect)
     }

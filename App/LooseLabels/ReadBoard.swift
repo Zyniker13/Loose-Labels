@@ -30,7 +30,7 @@ struct ReadBoard<Footer: View>: View {
                     ScrollView {
                         VStack(spacing: 16) {
                             notesAbove
-                            shelf(canHeight: 120)
+                            shelf(canHeight: Look.canHeight(in: space.size.height))
                             notes
                         }
                     }
@@ -83,7 +83,7 @@ struct ReadBoard<Footer: View>: View {
         ShelfView(
             shelf: game.puzzle.shelf, labels: game.progress.labels, fixed: game.progress.fixed,
             selectedPosition: selectedCan, selectedLabel: selectedLabel,
-            isEnabled: { game.canMove($0) }, canHeight: canHeight, tap: tapCan,
+            canHeight: canHeight, tap: game.progress.solved ? nil : tapCan,
             drop: { label, position in place(label, at: position) })
     }
 
@@ -180,6 +180,10 @@ struct ReadBoard<Footer: View>: View {
     }
 
     private func tapCan(_ position: Int) {
+        guard game.canMove(position) else {
+            refusals += 1
+            return
+        }
         if let label = selectedLabel {
             if game.position(of: label) == position {
                 // A second tap on a placed label takes it off.

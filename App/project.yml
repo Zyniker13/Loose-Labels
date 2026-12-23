@@ -67,6 +67,10 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+        # A Mac app keeps its executable deeper than an iPhone app does.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/LooseLabels.app/LooseLabels
+        TEST_HOST[sdk=macosx*]: $(BUILT_PRODUCTS_DIR)/LooseLabels.app/Contents/MacOS/LooseLabels
+        BUNDLE_LOADER: $(TEST_HOST)
   LooseLabelsUITests:
     type: bundle.ui-testing
     supportedDestinations: [iOS, macOS]

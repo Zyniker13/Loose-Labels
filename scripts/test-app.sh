@@ -33,4 +33,21 @@ xcodebuild test \
     >".build/$device.log" 2>&1 || status=$?
 grep -E "error:|Test Case .*(passed|failed)|Test run with|✘|\*\* TEST" ".build/$device.log" | sort -u | tail -60 || true
 [ -d "$result" ] && xcrun xcresulttool export attachments --path "$result" --output-path ".build/pictures-$device" || true
+# Keep the pictures the tests named, under those names, and drop the runner's own recordings.
+python3 - ".build/pictures-$device" <<'PY'
+import json, pathlib, re, sys
+
+folder = pathlib.Path(sys.argv[1])
+manifest = folder / "manifest.json"
+if manifest.exists():
+    for test in json.loads(manifest.read_text()):
+        for item in test["attachments"]:
+            file = folder / item["exportedFileName"]
+            name = item["suggestedHumanReadableName"].split("_")[0]
+            if re.match(r"\d+-", name):
+                file.rename(folder / f"{name}.png")
+            else:
+                file.unlink(missing_ok=True)
+    manifest.unlink()
+PY
 exit "$status"

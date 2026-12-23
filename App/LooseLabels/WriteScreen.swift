@@ -74,10 +74,10 @@ struct WriteScreen: View {
                 if case .day(let day) = slot {
                     if store.record(day).checks == nil {
                         Button("Read today’s slips") { path = path.dropLast() + [.read(slot)] }
-                            .buttonStyle(WideButtonStyle(isProminent: false))
+                            .buttonStyle(WideButtonStyle(isProminent: false, isOnPaper: true))
                     } else {
                         ShareLink("Share your day", item: store.record(day).summary(day: day))
-                            .buttonStyle(WideButtonStyle(isProminent: false))
+                            .buttonStyle(WideButtonStyle(isProminent: false, isOnPaper: true))
                     }
                 }
             }

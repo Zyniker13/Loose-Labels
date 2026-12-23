@@ -10,10 +10,10 @@ struct ShelfView: View {
     var selectedLabel: Int?
     /// Cans to ring, for a hint or an example.
     var marked: Set<Int> = []
-    var isEnabled: (Int) -> Bool = { _ in true }
     /// Short cans leave a phone room for the slips.
     var canHeight: CGFloat = 84
-    /// Nil makes the shelf a picture rather than a control.
+    /// Nil makes the shelf a picture rather than a control. A can that may not change is never
+    /// disabled here, because the system fades disabled buttons and the paint must keep its color.
     var tap: ((Int) -> Void)?
     var drop: ((Int, Int) -> Bool)?
 
@@ -41,9 +41,8 @@ struct ShelfView: View {
                 can(position)
             }
             .buttonStyle(.plain)
-            .disabled(!isEnabled(position))
             .dropDestination(for: String.self) { items, _ in
-                guard isEnabled(position), let label = items.first.flatMap(LabelDrag.label) else { return false }
+                guard let label = items.first.flatMap(LabelDrag.label) else { return false }
                 return drop?(label, position) ?? false
             }
             .accessibilityLabel(spoken(position))
@@ -56,6 +55,9 @@ struct ShelfView: View {
                 .accessibilityIdentifier("can-\(position)")
         }
     }
+
+    /// Room under the label for the color numbers.
+    private var numbersHeight: CGFloat { store.showsNumbers ? 13 : 0 }
 
     private func isSelected(_ position: Int) -> Bool {
         selectedPosition == position || (selectedLabel != nil && labels[position] == selectedLabel)
@@ -74,7 +76,9 @@ struct ShelfView: View {
                         can: shelf.cans[label], stacked: true, isSelected: label == selectedLabel,
                         isFixed: fixed.contains(position)
                     )
-                    .padding(6)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .padding(.bottom, numbersHeight)
                 } else {
                     RoundedRectangle(cornerRadius: 3)
                         .strokeBorder(
@@ -83,6 +87,7 @@ struct ShelfView: View {
                         )
                         .padding(.horizontal, 12)
                         .frame(height: 34)
+                        .padding(.bottom, numbersHeight)
                 }
             }
             .overlay(alignment: .bottom) {

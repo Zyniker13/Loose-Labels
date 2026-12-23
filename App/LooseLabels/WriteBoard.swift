@@ -24,7 +24,7 @@ struct WriteBoard<Footer: View>: View {
                     ScrollView {
                         VStack(spacing: 16) {
                             lesson
-                            shelf(canHeight: 120)
+                            shelf(canHeight: Look.canHeight(in: space.size.height))
                             notes
                         }
                     }
@@ -94,7 +94,7 @@ struct WriteBoard<Footer: View>: View {
                 )
                 .fixedSize(horizontal: false, vertical: true)
                 Button("Show the real shelf") { verdict = nil }
-                    .buttonStyle(WideButtonStyle(isProminent: false))
+                    .buttonStyle(WideButtonStyle(isProminent: false, isOnPaper: true))
             }
         case .clear(let over) where !game.progress.finished:
             Note {

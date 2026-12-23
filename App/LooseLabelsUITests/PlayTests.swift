@@ -83,7 +83,7 @@ final class PlayTests: XCTestCase {
         tap("test")
         XCTAssertTrue(element("vague").waitForExistence(timeout: 10))
         picture("3-vague")
-        for index in [3, 4, 5, 6, 7, 10] { tap("slip-\(index)") }
+        for index in [3, 4, 6, 7, 10, 11] { tap("slip-\(index)") }
         tap("test")
         XCTAssertTrue(element("sent").waitForExistence(timeout: 10))
         tap("lesson-done")
