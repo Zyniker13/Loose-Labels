@@ -30,11 +30,11 @@
 
         private func picture(_ name: String) {
             // Labels and buttons fade in, so wait until two pictures in a row are the same.
-            var last = app.screenshot()
+            var last = XCUIScreen.main.screenshot()
             var isStill = false
             for _ in 0..<20 where !isStill {
                 RunLoop.current.run(until: .now + 0.3)
-                let next = app.screenshot()
+                let next = XCUIScreen.main.screenshot()
                 isStill = next.pngRepresentation == last.pngRepresentation
                 last = next
             }
