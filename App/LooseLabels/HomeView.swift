@@ -158,28 +158,31 @@ struct ArchiveView: View {
         List((1..<max(2, store.today)).reversed(), id: \.self) { day in
             let record = store.record(day)
             // Beside each other, very large buttons would cut their words short.
-            let layout =
-                typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                Text("No. \(day)")
-                    .font(.system(.headline, design: .serif))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Button("Read", systemImage: record.checks == nil ? "circle" : "checkmark.circle.fill") {
-                    path.append(.read(.day(day)))
+            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No. \(day)").font(.system(.headline, design: .serif))
+                buttons {
+                    half("Read", of: day, isDone: record.checks != nil) { path.append(.read(.day(day))) }
+                    half("Write", of: day, isDone: record.words != nil) { path.append(.write(.day(day))) }
                 }
-                .accessibilityLabel("Read No. \(day)\(record.checks == nil ? "" : ", done")")
-                Button("Write", systemImage: record.words == nil ? "circle" : "checkmark.circle.fill") {
-                    path.append(.write(.day(day)))
-                }
-                .accessibilityLabel("Write No. \(day)\(record.words == nil ? "" : ", done")")
             }
-            .buttonStyle(.bordered)
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(.vertical, 4)
+            .listRowBackground(Look.paper)
         }
         .scrollContentBackground(.hidden)
         .background(Look.wall)
         .navigationTitle("Earlier Days")
+    }
+
+    private func half(_ name: String, of day: Int, isDone: Bool, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            HStack(spacing: 6) {
+                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                Text(name)
+            }
+        }
+        .buttonStyle(WideButtonStyle(isProminent: false, isOnPaper: true))
+        .accessibilityLabel("\(name) No. \(day)\(isDone ? ", done" : "")")
     }
 }
 
