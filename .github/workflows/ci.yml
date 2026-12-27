@@ -15,7 +15,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A run that takes store pictures and a run that tests must not stop each other.
+  group: ci-${{ inputs.store && 'store-' || '' }}${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -8,6 +8,8 @@
 
         override func setUp() async throws {
             continueAfterFailure = false
+            // The shelf and the slips stand side by side on an iPad, which fills a wide screen better than a tall one.
+            if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .landscapeLeft }
         }
 
         private func launch(_ arguments: String...) {
@@ -27,7 +29,17 @@
         }
 
         private func picture(_ name: String) {
-            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            // Labels and buttons fade in, so wait until two pictures in a row are the same.
+            var last = XCUIScreen.main.screenshot()
+            var isStill = false
+            for _ in 0..<20 where !isStill {
+                RunLoop.current.run(until: .now + 0.3)
+                let next = XCUIScreen.main.screenshot()
+                isStill = next.pngRepresentation == last.pngRepresentation
+                last = next
+            }
+            XCTAssertTrue(isStill, "\(name) never stopped moving")
+            let shot = XCTAttachment(screenshot: last)
             shot.name = name
             shot.lifetime = .keepAlways
             add(shot)

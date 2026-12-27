@@ -58,12 +58,16 @@ struct LabelCard: View {
         .padding(.horizontal, 8)
         .padding(.vertical, stacked ? 5 : 8)
         .frame(maxWidth: .infinity, minHeight: stacked ? 0 : 44)
-        .background(Look.paper, in: .rect(cornerRadius: 3))
+        .background {
+            // Only the paper casts a shadow. On the whole card, the words would cast one too and look smeared.
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Look.paper)
+                .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
+        }
         .overlay {
             RoundedRectangle(cornerRadius: 3)
                 .strokeBorder(Color.accentColor, lineWidth: isSelected ? 3 : 0)
         }
-        .shadow(color: .black.opacity(0.18), radius: 1, y: 1)
     }
 
     @ViewBuilder private var words: some View {
@@ -100,7 +104,7 @@ struct WideButtonStyle: ButtonStyle {
                 isProminent ? AnyShapeStyle(Look.ink) : AnyShapeStyle(isOnPaper ? Look.wall : Look.paper),
                 in: .rect(cornerRadius: 8)
             )
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.6)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.7)
             .contentShape(.rect)
     }
 }
