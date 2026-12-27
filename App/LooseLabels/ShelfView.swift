@@ -98,7 +98,7 @@ struct ShelfView: View {
                 } else {
                     RoundedRectangle(cornerRadius: 3)
                         .strokeBorder(
-                            can.markColor.opacity(selectedPosition == position ? 1 : 0.6),
+                            can.markColor,
                             style: StrokeStyle(lineWidth: selectedPosition == position ? 3 : 1.5, dash: [5, 4])
                         )
                         .padding(.horizontal, 12)

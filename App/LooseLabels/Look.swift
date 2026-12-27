@@ -25,8 +25,9 @@ extension Can {
             .sRGB, red: Double(srgb.red) / 255, green: Double(srgb.green) / 255, blue: Double(srgb.blue) / 255)
     }
 
-    /// Black or white, whichever shows better on this paint.
-    var markColor: Color { lightness > 6_200 ? .black : .white }
+    /// Black or white, whichever shows better on this paint. It goes by the paint as the screen shows it, because the
+    /// measured lightness and the screen's color can disagree about which one that is.
+    var markColor: Color { Luminance.isBlackClearer(on: color) ? .black : .white }
 
     var spokenColor: String {
         "\(color.point.spokenDescription), lightness \(lightnessNumber), boldness \(boldnessNumber)"
@@ -99,7 +100,7 @@ struct WideButtonStyle: ButtonStyle {
                 isProminent ? AnyShapeStyle(Look.ink) : AnyShapeStyle(isOnPaper ? Look.wall : Look.paper),
                 in: .rect(cornerRadius: 8)
             )
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.6)
             .contentShape(.rect)
     }
 }
