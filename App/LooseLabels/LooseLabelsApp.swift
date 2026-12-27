@@ -28,13 +28,20 @@ struct LaunchOptions {
     var fresh = false
     /// Treat the lesson as finished.
     var skipLesson = false
+    /// A telegram that arrived by link.
+    var telegram: String?
+    var dark = false
 
     init(_ arguments: [String] = []) {
         fresh = arguments.contains("--fresh")
         skipLesson = arguments.contains("--skip-lesson")
-        if let index = arguments.firstIndex(of: "--day"), index + 1 < arguments.count {
-            day = Int(arguments[index + 1])
+        dark = arguments.contains("--dark")
+        func value(after name: String) -> String? {
+            guard let index = arguments.firstIndex(of: name), index + 1 < arguments.count else { return nil }
+            return arguments[index + 1]
         }
+        day = value(after: "--day").flatMap { Int($0) }
+        telegram = value(after: "--telegram")
     }
 }
 
@@ -43,15 +50,21 @@ struct RootView: View {
     @State private var path: [Route] = []
 
     var body: some View {
-        if store.lessonDone {
-            NavigationStack(path: $path) {
-                HomeView(path: $path)
-                    .navigationDestination(for: Route.self, destination: screen)
+        Group {
+            if store.lessonDone {
+                NavigationStack(path: $path) {
+                    HomeView(path: $path)
+                        // Without its own identity, a screen that replaces one of the same kind keeps the old shelf.
+                        .navigationDestination(for: Route.self) { screen($0).id($0) }
+                }
+            } else {
+                LessonView { store.finishLesson() }
             }
-            .onOpenURL(perform: open)
-        } else {
-            LessonView { store.finishLesson() }
         }
+        // A friend's telegram may be what brought a new player here. It waits until the lesson is over.
+        .onOpenURL(perform: open)
+        .launchAgeCheck()
+        .preferredColorScheme(store.isDark ? .dark : nil)
     }
 
     @ViewBuilder private func screen(_ route: Route) -> some View {

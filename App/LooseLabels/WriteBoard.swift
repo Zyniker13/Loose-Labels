@@ -150,7 +150,11 @@ struct WriteBoard<Footer: View>: View {
     }
 
     private var counter: some View {
-        HStack(spacing: 16) {
+        // Beside each other, very large words and the button would each break into slivers.
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
             VStack(alignment: .leading, spacing: 0) {
                 Text(count(game.words, "word"))
                     .font(.title3.weight(.bold).monospacedDigit())
@@ -160,13 +164,15 @@ struct WriteBoard<Footer: View>: View {
                     .foregroundStyle(Look.faintInk)
             }
             .foregroundStyle(Look.ink)
-            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Button("Try it on a stranger", action: test)
                 .buttonStyle(WideButtonStyle())
-                .frame(maxWidth: 230)
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 230)
                 .disabled(game.progress.choice.isEmpty)
                 .accessibilityIdentifier("test")
         }
+        // The bar stays on screen, so it stops growing while the slips still have room above it.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Look.paper)

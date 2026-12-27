@@ -237,6 +237,7 @@ struct ReadBoard<Footer: View>: View {
             AccessibilityNotification.Announcement("\(slips.count) slips are not true yet").post()
         } else {
             broken = []
+            AccessibilityNotification.Announcement("Every label is home").post()
         }
     }
 }

@@ -18,6 +18,7 @@ struct ShelfView: View {
     var drop: ((Int, Int) -> Bool)?
 
     @Environment(Store.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 8) {
@@ -47,14 +48,29 @@ struct ShelfView: View {
             }
             .accessibilityLabel(spoken(position))
             .accessibilityAddTraits(isSelected(position) ? .isSelected : [])
+            .accessibilityShowsLargeContentViewer { largeContent(position) }
             .accessibilityIdentifier("can-\(position)")
         } else {
             can(position)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken(position))
+                .accessibilityShowsLargeContentViewer { largeContent(position) }
                 .accessibilityIdentifier("can-\(position)")
         }
     }
+
+    /// Three cans must fit across a phone, so the text on them stops growing at some point. Holding a can then shows
+    /// its label large in the middle of the screen, as the system does for tab bars.
+    @ViewBuilder private func largeContent(_ position: Int) -> some View {
+        if let label = labels[position] {
+            Text("\(shelf.cans[label].label), \(shelf.cans[label].kind.rawValue)")
+        } else {
+            Text("No label")
+        }
+    }
+
+    /// Larger text and the color numbers each need a taller can.
+    private var height: CGFloat { canHeight + (typeSize > .large ? 18 : 0) + (typeSize > .large ? numbersHeight : 0) }
 
     /// Room under the label for the color numbers.
     private var numbersHeight: CGFloat { store.showsNumbers ? 13 : 0 }
@@ -82,7 +98,7 @@ struct ShelfView: View {
                 } else {
                     RoundedRectangle(cornerRadius: 3)
                         .strokeBorder(
-                            can.markColor.opacity(selectedPosition == position ? 1 : 0.6),
+                            can.markColor,
                             style: StrokeStyle(lineWidth: selectedPosition == position ? 3 : 1.5, dash: [5, 4])
                         )
                         .padding(.horizontal, 12)
@@ -107,7 +123,8 @@ struct ShelfView: View {
             }
             Look.metal.frame(height: 4)
         }
-        .frame(maxWidth: .infinity, minHeight: canHeight, maxHeight: canHeight)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .contentShape(.rect)
         .overlay {
             if marked.contains(position) {

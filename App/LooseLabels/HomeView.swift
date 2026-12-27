@@ -15,7 +15,9 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 4) {
-                    Text("Loose Labels").font(.system(.largeTitle, design: .serif, weight: .bold))
+                    Text("Loose Labels")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .multilineTextAlignment(.center)
                     Text(store.streak > 1 ? "No. \(today) · \(store.streak) days in a row" : "No. \(today)")
                         .foregroundStyle(Look.faintInk)
                 }
@@ -35,14 +37,18 @@ struct HomeView: View {
                 }
 
                 VStack(spacing: 10) {
-                    Button("Write to a friend") { path.append(.write(.extra(randomSeed))) }
+                    Button("Write to a friend") { path.append(.write(.extra(store.shelfToWrite()))) }
                     Button("Open a friend’s telegram") {
                         code = ""
                         entersCode = true
                     }
                     .accessibilityIdentifier("open-telegram")
-                    Button("Practice reading") { path.append(.read(.extra(randomSeed))) }
-                    if today > 1 { Button("Earlier days") { path.append(.archive) } }
+                    Button("Practice reading") { path.append(.read(.extra(store.shelfToRead()))) }
+                        .accessibilityIdentifier("practice")
+                    if today > 1 {
+                        Button("Earlier days") { path.append(.archive) }
+                            .accessibilityIdentifier("earlier-days")
+                    }
                     Button("How to play") { path.append(.lesson) }
                 }
                 .buttonStyle(WideButtonStyle(isProminent: false))
@@ -62,13 +68,17 @@ struct HomeView: View {
         }
         .onChange(of: scenePhase) { if scenePhase == .active { today = store.today } }
         .onChange(of: store.incomingCode) { openIncoming() }
+        // A Mac window can stay open and active past midnight.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            today = store.today
+        }
         .alert("Open a telegram", isPresented: $entersCode) {
             TextField("XXXX-XXXX-XXXX", text: $code)
                 .autocorrectionDisabled()
             Button("Open") { open(code) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Type or paste the code your friend sent.")
+            Text("Type the code, or paste your friend’s whole message.")
         }
         .alert(
             "That telegram did not open",
@@ -79,8 +89,6 @@ struct HomeView: View {
             Text(problem ?? "")
         }
     }
-
-    private var randomSeed: UInt32 { .random(in: .min ... .max) }
 
     private func half(_ title: String, _ line: String, route: Route, result: String?, id: String) -> some View {
         Button {
@@ -122,12 +130,16 @@ struct HomeView: View {
     private func openIncoming() {
         guard let incoming = store.incomingCode else { return }
         store.incomingCode = nil
-        open(incoming)
+        Task {
+            // A bad code brings up an alert, which must not get in the way of Apple's age sheet.
+            await LaunchAgeCheck.shared.waitUntilFinished()
+            open(incoming)
+        }
     }
 
     private func open(_ text: String) {
         do {
-            path.append(.read(.telegram(try TelegramCode(text: text))))
+            path.append(.read(.telegram(try TelegramCode(message: text))))
         } catch .otherEdition {
             problem = "It comes from another version of Loose Labels. You both need the latest one."
         } catch {
@@ -140,25 +152,37 @@ struct HomeView: View {
 struct ArchiveView: View {
     @Binding var path: [Route]
     @Environment(Store.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List((1..<max(2, store.today)).reversed(), id: \.self) { day in
             let record = store.record(day)
-            HStack {
+            // Beside each other, very large buttons would cut their words short.
+            let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+            VStack(alignment: .leading, spacing: 8) {
                 Text("No. \(day)").font(.system(.headline, design: .serif))
-                Spacer()
-                Button("Read", systemImage: record.checks == nil ? "circle" : "checkmark.circle.fill") {
-                    path.append(.read(.day(day)))
+                buttons {
+                    half("Read", of: day, isDone: record.checks != nil) { path.append(.read(.day(day))) }
+                    half("Write", of: day, isDone: record.words != nil) { path.append(.write(.day(day))) }
                 }
-                .accessibilityLabel("Read No. \(day)\(record.checks == nil ? "" : ", done")")
-                Button("Write", systemImage: record.words == nil ? "circle" : "checkmark.circle.fill") {
-                    path.append(.write(.day(day)))
-                }
-                .accessibilityLabel("Write No. \(day)\(record.words == nil ? "" : ", done")")
             }
-            .buttonStyle(.bordered)
+            .padding(.vertical, 4)
+            .listRowBackground(Look.paper)
         }
+        .scrollContentBackground(.hidden)
+        .background(Look.wall)
         .navigationTitle("Earlier Days")
+    }
+
+    private func half(_ name: String, of day: Int, isDone: Bool, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
+            HStack(spacing: 6) {
+                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                Text(name)
+            }
+        }
+        .buttonStyle(WideButtonStyle(isProminent: false, isOnPaper: true))
+        .accessibilityLabel("\(name) No. \(day)\(isDone ? ", done" : "")")
     }
 }
 
@@ -175,14 +199,21 @@ struct SettingsView: View {
                 Text(
                     "Prints each can’s lightness (L) and boldness (B), from 0 to 100. Every slip about color can be read from these numbers, so no one needs to tell the paints apart by eye. A slip compares two cans only when they clearly differ."
                 )
+                // The system's own gray for footers is too light for small text.
+                .foregroundStyle(Look.faintInk)
             }
-            Section("About the colors") {
-                Text(
-                    "The names and paints come from Robert Ridgway’s Color Standards and Color Nomenclature (Washington, 1912), measured from its printed plates."
-                )
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("About the colors").font(.headline)
+                    Text(
+                        "The names and paints come from Robert Ridgway’s Color Standards and Color Nomenclature (Washington, 1912), measured from its printed plates."
+                    )
+                }
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Look.wall)
         .navigationTitle("Settings")
     }
 }

@@ -9,7 +9,9 @@ final class PlayTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ arguments: String...) {
+    private func launch(_ arguments: String...) { launch(arguments) }
+
+    private func launch(_ arguments: [String]) {
         app = XCUIApplication()
         app.launchArguments = ["--fresh"] + arguments
         app.launch()
@@ -70,8 +72,9 @@ final class PlayTests: XCTestCase {
         add(shot)
     }
 
+    /// A friend's telegram can be what brings a new player here, so its link must outlast the lesson.
     func testTheLessonFromStartToFinish() {
-        launch()
+        launch("--telegram", "24HY-F82X-AK5F")
         XCTAssertTrue(element("begin").waitForExistence(timeout: 30))
         picture("1-welcome")
         tap("begin")
@@ -99,9 +102,136 @@ final class PlayTests: XCTestCase {
         tap("test")
         XCTAssertTrue(element("sent").waitForExistence(timeout: 10))
         tap("lesson-done")
+        XCTAssertTrue(element("slips").waitForExistence(timeout: 60))
+        picture("9-telegram")
+        goBack()
         XCTAssertTrue(element("read").waitForExistence(timeout: 10))
         picture("4-home")
     }
+
+    func testABadLinkSaysSo() {
+        launch("--skip-lesson", "--telegram", "24HY-F82X-AK5E")
+        XCTAssertTrue(app.staticTexts["That telegram did not open"].waitForExistence(timeout: 30))
+    }
+
+    func testPracticeComesBackUntilANewShelfIsAskedFor() {
+        launch("--skip-lesson")
+        tap("practice")
+        XCTAssertTrue(element("slips").waitForExistence(timeout: 60))
+        let first = labelNames()
+        tap(first[0])
+        tap("can-4")
+        goBack()
+        tap("practice")
+        XCTAssertTrue(element("slips").waitForExistence(timeout: 60))
+        XCTAssertEqual(labelNames(), Array(first.dropFirst()))
+        tap("new-shelf")
+        // One label can be on both shelves by chance, but not all of them.
+        let changed = expectation(for: NSPredicate { [self] _, _ in
+            MainActor.assumeIsolated { labelNames().count == 9 && labelNames() != first }
+        }, evaluatedWith: nil)
+        wait(for: [changed], timeout: 60)
+    }
+
+    /// The labels still in the tray.
+    private func labelNames() -> [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'label-'")).allElementsBoundByIndex
+            .map(\.identifier)
+    }
+
+    private func goBack() {
+        #if os(macOS)
+            app.typeKey("[", modifierFlags: .command)
+            if !element("read").waitForExistence(timeout: 3) { press(app.buttons["Back"].firstMatch) }
+        #else
+            press(app.navigationBars.buttons.firstMatch)
+        #endif
+    }
+
+    #if os(iOS)
+        /// Apple's own checks for contrast, touch sizes, clipped text, and missing descriptions, on every screen.
+        func testAccessibilityInLightMode() throws { try auditEveryScreen(dark: false) }
+        func testAccessibilityInDarkMode() throws { try auditEveryScreen(dark: true) }
+
+        private func auditEveryScreen(dark: Bool) throws {
+            continueAfterFailure = true
+            let look = dark ? ["--dark"] : []
+            launch(look)
+            try audit("welcome", dark)
+            tap("begin")
+            try audit("lesson", dark)
+            launch(look + ["--skip-lesson", "--day", "3"])
+            XCTAssertTrue(element("read").waitForExistence(timeout: 30))
+            try audit("home", dark)
+            press(app.buttons["Settings"].firstMatch)
+            XCTAssertTrue(element("numbers").waitForExistence(timeout: 10))
+            try audit("settings", dark)
+            goBack()
+            tap("earlier-days")
+            XCTAssertTrue(app.buttons["Read No. 2"].waitForExistence(timeout: 10))
+            try audit("earlier days", dark)
+            goBack()
+            tap("read")
+            XCTAssertTrue(element("can-0").waitForExistence(timeout: 60))
+            try audit("read", dark)
+            if dark { picture("10-dark-read") }
+            goBack()
+            tap("write")
+            XCTAssertTrue(element("words").waitForExistence(timeout: 60))
+            choose(0)
+            tap("test")
+            XCTAssertTrue(element("vague").waitForExistence(timeout: 10))
+            try audit("write", dark)
+            if dark { picture("11-dark-write") }
+        }
+
+        private func audit(_ screen: String, _ dark: Bool) throws {
+            // The words on the cans and in the bar at the bottom stop growing on purpose, so that the shelf and the
+            // slips still fit. Holding a can shows its label large.
+            let cans = (0..<9).map { element("can-\($0)") }.filter(\.exists).map(\.frame)
+            let stopGrowing = cans + ["words", "test"].map(element).filter(\.exists).map { $0.frame.insetBy(dx: 0, dy: -30) }
+            try app.performAccessibilityAudit { issue in
+                if issue.auditType == .dynamicType, let frame = issue.element?.frame,
+                    stopGrowing.contains(where: { $0.intersects(frame) })
+                {
+                    return true
+                }
+                // The audit compares colors anywhere inside an element. For a can, that compares its paint with its white
+                // label, and any color can be the paint. It gives no element for these. ContrastTests measures the
+                // real pairs, such as the words against the label, and the audit still fails for any named element.
+                if issue.auditType == .contrast, issue.element == nil, !cans.isEmpty {
+                    print("audit note: \(screen)\(dark ? " (dark)" : ""): contrast within a can or its surroundings")
+                    return true
+                }
+                // XCTest records the issue itself, with a picture, but not which screen it was on.
+                print(
+                    "audit error: \(screen)\(dark ? " (dark)" : ""): \(issue.compactDescription), "
+                        + "\(issue.detailedDescription), \(issue.element?.debugDescription ?? "no element"), "
+                        + issue.debugDescription)
+                return false
+            }
+        }
+
+        /// With the largest text the system offers, both halves must still be playable.
+        func testTheLargestText() {
+            launch(
+                "--skip-lesson", "--day", "1",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
+            picture("12-large-home")
+            tap("read")
+            XCTAssertTrue(element("can-0").waitForExistence(timeout: 60))
+            tap("label-Celandine")
+            tap("can-0")
+            picture("13-large-read")
+            goBack()
+            tap("write")
+            XCTAssertTrue(element("words").waitForExistence(timeout: 60))
+            choose(0)
+            picture("14-large-write")
+            tap("test")
+            XCTAssertTrue(element("vague").waitForExistence(timeout: 10))
+        }
+    #endif
 
     func testReadingDayOne() {
         launch("--skip-lesson", "--day", "1")
@@ -131,12 +261,10 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(element("numbers").waitForExistence(timeout: 10))
         #if os(macOS)
             press(element("numbers"))
-            app.typeKey("[", modifierFlags: .command)
-            if !element("write").waitForExistence(timeout: 3) { press(app.buttons["Back"].firstMatch) }
         #else
             app.switches["numbers"].switches.firstMatch.tap()
-            press(app.navigationBars.buttons.firstMatch)
         #endif
+        goBack()
         tap("write")
         XCTAssertTrue(element("words").waitForExistence(timeout: 60))
         choose(0)

@@ -34,3 +34,7 @@ Day 1 is 1 January 2027, on the player's own calendar date. A day's two puzzles 
 ## Measured
 
 `labels-tool audit` over days 1 to 60 and 1000 to 1059: every Read puzzle had seven slips, and four or five of them were about color. Pars ran from 32 to 48 words over six to eight slips. In 54 of the 120 only one telegram matched par, and in 42 two did. These are checks by program. How hard and how pleasant the puzzles feel still needs people.
+
+## Age Check
+
+State laws in the United States have apps ask the app store for a player's age range. The game asks Apple once at launch, through the public [bits-age-check](https://github.com/BITS-Freeware/bits-age-check) package, and only players whose App Store country is the United States can be asked. The answer changes nothing in the game, which has no servers, accounts, or age-limited content. The age range is never stored, sent, or logged.
