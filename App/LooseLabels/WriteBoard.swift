@@ -164,7 +164,7 @@ struct WriteBoard<Footer: View>: View {
                     .foregroundStyle(Look.faintInk)
             }
             .foregroundStyle(Look.ink)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Button("Try it on a stranger", action: test)
                 .buttonStyle(WideButtonStyle())
                 .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 230)

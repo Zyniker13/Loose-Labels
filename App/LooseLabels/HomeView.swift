@@ -15,7 +15,9 @@ struct HomeView: View {
         ScrollView {
             VStack(spacing: 20) {
                 VStack(spacing: 4) {
-                    Text("Loose Labels").font(.system(.largeTitle, design: .serif, weight: .bold))
+                    Text("Loose Labels")
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .multilineTextAlignment(.center)
                     Text(store.streak > 1 ? "No. \(today) · \(store.streak) days in a row" : "No. \(today)")
                         .foregroundStyle(Look.faintInk)
                 }
@@ -150,13 +152,19 @@ struct HomeView: View {
 struct ArchiveView: View {
     @Binding var path: [Route]
     @Environment(Store.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List((1..<max(2, store.today)).reversed(), id: \.self) { day in
             let record = store.record(day)
-            HStack {
-                Text("No. \(day)").font(.system(.headline, design: .serif))
-                Spacer()
+            // Beside each other, very large buttons would cut their words short.
+            let layout =
+                typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Text("No. \(day)")
+                    .font(.system(.headline, design: .serif))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Read", systemImage: record.checks == nil ? "circle" : "checkmark.circle.fill") {
                     path.append(.read(.day(day)))
                 }
@@ -167,7 +175,10 @@ struct ArchiveView: View {
                 .accessibilityLabel("Write No. \(day)\(record.words == nil ? "" : ", done")")
             }
             .buttonStyle(.bordered)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .scrollContentBackground(.hidden)
+        .background(Look.wall)
         .navigationTitle("Earlier Days")
     }
 }
@@ -185,18 +196,21 @@ struct SettingsView: View {
                 Text(
                     "Prints each can’s lightness (L) and boldness (B), from 0 to 100. Every slip about color can be read from these numbers, so no one needs to tell the paints apart by eye. A slip compares two cans only when they clearly differ."
                 )
+                // The system's own gray for footers is too light for small text.
                 .foregroundStyle(Look.faintInk)
             }
             Section {
-                Text(
-                    "The names and paints come from Robert Ridgway’s Color Standards and Color Nomenclature (Washington, 1912), measured from its printed plates."
-                )
-            } header: {
-                // The system's own gray for headings and footers is too light for small text.
-                Text("About the colors").foregroundStyle(Look.faintInk)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("About the colors").font(.headline)
+                    Text(
+                        "The names and paints come from Robert Ridgway’s Color Standards and Color Nomenclature (Washington, 1912), measured from its printed plates."
+                    )
+                }
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Look.wall)
         .navigationTitle("Settings")
     }
 }

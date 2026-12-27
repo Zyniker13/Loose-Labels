@@ -126,9 +126,11 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(element("slips").waitForExistence(timeout: 60))
         XCTAssertEqual(labelNames(), Array(first.dropFirst()))
         tap("new-shelf")
-        XCTAssertTrue(element(first[1]).waitForNonExistence(timeout: 30))
-        XCTAssertTrue(element("slips").waitForExistence(timeout: 60))
-        XCTAssertEqual(labelNames().count, 9)
+        // One label can be on both shelves by chance, but not all of them.
+        let changed = expectation(for: NSPredicate { [self] _, _ in
+            MainActor.assumeIsolated { labelNames().count == 9 && labelNames() != first }
+        }, evaluatedWith: nil)
+        wait(for: [changed], timeout: 60)
     }
 
     /// The labels still in the tray.
@@ -184,7 +186,16 @@ final class PlayTests: XCTestCase {
         }
 
         private func audit(_ screen: String, _ dark: Bool) throws {
+            // The words on the cans and in the bar at the bottom stop growing on purpose, so that the shelf and the
+            // slips still fit. Holding a can shows its label large.
+            let cans = (0..<9).map { element("can-\($0)") }.filter(\.exists).map(\.frame)
+            let stopGrowing = cans + ["words", "test"].map(element).filter(\.exists).map { $0.frame.insetBy(dx: 0, dy: -30) }
             try app.performAccessibilityAudit { issue in
+                if issue.auditType == .dynamicType, let frame = issue.element?.frame,
+                    stopGrowing.contains(where: { $0.intersects(frame) })
+                {
+                    return true
+                }
                 // XCTest records the issue itself, with a picture, but not which screen it was on.
                 print(
                     "audit error: \(screen)\(dark ? " (dark)" : ""): \(issue.compactDescription), "

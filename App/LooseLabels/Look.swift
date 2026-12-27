@@ -69,6 +69,9 @@ struct LabelCard: View {
         Text(can.label)
             .font(Look.labelFont)
             .foregroundStyle(Look.ink)
+            // Only a name that can break between words may take two lines. One long word shrinks instead.
+            .lineLimit(can.label.contains { $0 == "-" || $0 == " " } ? 2 : 1)
+            .multilineTextAlignment(.center)
         HStack(spacing: 3) {
             if isFixed { Image(systemName: "pin.fill").imageScale(.small) }
             Text(can.kind.rawValue)
