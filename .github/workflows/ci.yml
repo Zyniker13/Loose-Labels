@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      store:
+        description: Take the App Store screenshots instead of testing the app
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: [iphone, ipad, mac]
+        device: ${{ fromJSON(inputs.store && '["store-iphone", "store-ipad"]' || '["iphone", "ipad", "mac"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:

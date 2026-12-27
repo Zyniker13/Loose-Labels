@@ -24,5 +24,6 @@ The names and paints come from Robert Ridgway's *Color Standards and Color Nomen
 ```sh
 scripts/test-core.sh          # rules, tests, and a check of forty days of puzzles (Linux or Mac)
 scripts/test-app.sh iphone    # the app and its tests; also ipad, or mac (needs Xcode and XcodeGen)
+scripts/test-app.sh store-iphone    # App Store screenshots; also store-ipad
 swift run -c release labels-tool day 1
 ```
