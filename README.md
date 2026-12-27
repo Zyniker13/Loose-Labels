@@ -26,3 +26,7 @@ scripts/test-core.sh          # rules, tests, and a check of forty days of puzzl
 scripts/test-app.sh iphone    # the app and its tests; also ipad, or mac (needs Xcode and XcodeGen)
 swift run -c release labels-tool day 1
 ```
+
+## Web Pages
+
+This game has no public web page yet. When it gets one, list its address here (one line for each site that has a page). Update every page on the list whenever a release or another change that visitors can see goes public. That includes its release notes.
