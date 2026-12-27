@@ -167,6 +167,17 @@ let sample = Shelf(cans: [
         #expect(try TelegramCode(text: " " + text.lowercased().replacing("-", with: " ")) == code)
     }
 
+    @Test func aWholeMessageCanBePasted() throws {
+        let code = TelegramCode(seed: 12345, choice: Choice(bits: 77))
+        let message = "A telegram for you in Loose Labels, 36 words: \(code.text)\nlooselabels://telegram/\(code.text)"
+        #expect(try TelegramCode(message: message) == code)
+        #expect(try TelegramCode(message: "looselabels://telegram/\(code.text)") == code)
+        #expect(try TelegramCode(message: code.text.replacing("-", with: " ")) == code)
+        for bad in ["", "A telegram for you", "Do you want to come over for dinner tonight?"] {
+            #expect(throws: TelegramCode.Problem.unreadable) { try TelegramCode(message: bad) }
+        }
+    }
+
     @Test func aTypingMistakeIsCaught() {
         let text = TelegramCode(seed: 12345, choice: Choice(bits: 77)).text
         var caught = 0

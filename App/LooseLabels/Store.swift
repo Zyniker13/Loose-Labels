@@ -12,6 +12,8 @@ final class Store {
 
     private let file: URL?
     private let fixedDay: Int?
+    /// Set only by tests and screenshots.
+    let isDark: Bool
     private static let log = Logger(subsystem: "LooseLabels", category: "store")
 
     struct Saved: Codable, Equatable {
@@ -20,11 +22,25 @@ final class Store {
         var records: [Int: DayRecord] = [:]
         var reads: [Slot: ReadGame.Progress] = [:]
         var writes: [Slot: WriteGame.Progress] = [:]
+
+        init() {}
+
+        /// A file from an older version lacks whatever was added since, and must still open.
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            lessonDone = try values.decodeIfPresent(Bool.self, forKey: .lessonDone) ?? false
+            showsNumbers = try values.decodeIfPresent(Bool.self, forKey: .showsNumbers) ?? false
+            records = try values.decodeIfPresent([Int: DayRecord].self, forKey: .records) ?? [:]
+            reads = try values.decodeIfPresent([Slot: ReadGame.Progress].self, forKey: .reads) ?? [:]
+            writes = try values.decodeIfPresent([Slot: WriteGame.Progress].self, forKey: .writes) ?? [:]
+        }
     }
 
     init(launch: LaunchOptions = LaunchOptions(), file: URL? = Store.defaultFile) {
         self.file = launch.fresh ? nil : file
         fixedDay = launch.day
+        isDark = launch.dark
+        incomingCode = launch.telegram
         saved = self.file.map(Store.load) ?? Saved()
         if launch.skipLesson { saved.lessonDone = true }
     }
@@ -79,6 +95,7 @@ final class Store {
 
     func save(_ game: ReadGame, as slot: Slot) {
         change { saved in
+            if case .extra = slot { saved.reads = saved.reads.filter { !$0.key.isExtra } }
             saved.reads[slot] = game.progress
             guard case .day(let day) = slot, game.progress.solved else { return }
             saved.records[day, default: DayRecord()].checks = game.progress.checks
@@ -88,11 +105,36 @@ final class Store {
 
     func save(_ game: WriteGame, as slot: Slot) {
         change { saved in
+            if case .extra = slot { saved.writes = saved.writes.filter { !$0.key.isExtra } }
             saved.writes[slot] = game.progress
             guard case .day(let day) = slot, let words = game.bestWords, game.progress.finished else { return }
             saved.records[day, default: DayRecord()].words = words
             saved.records[day, default: DayRecord()].par = game.puzzle.par
         }
+    }
+
+    // MARK: Practice shelves
+
+    // Only the latest practice shelf of each half is kept, and it comes back until it is finished.
+
+    func shelfToRead() -> UInt32 {
+        for case (.extra(let seed), let progress) in saved.reads where !progress.solved { return seed }
+        return newShelfToRead()
+    }
+
+    func shelfToWrite() -> UInt32 {
+        for case (.extra(let seed), let progress) in saved.writes where !progress.finished { return seed }
+        return newShelfToWrite()
+    }
+
+    func newShelfToRead() -> UInt32 {
+        change { $0.reads = $0.reads.filter { !$0.key.isExtra } }
+        return .random(in: .min ... .max)
+    }
+
+    func newShelfToWrite() -> UInt32 {
+        change { $0.writes = $0.writes.filter { !$0.key.isExtra } }
+        return .random(in: .min ... .max)
     }
 
     // MARK: Settings

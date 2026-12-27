@@ -1,0 +1,9 @@
+// Managed entitlements work only in a build signed with a provisioning profile: a Mac app that has them without one does not
+// launch. So local and test builds carry only the Mac sandbox. A signed build sets these two, with its team, in the
+// git-ignored Config/Signing.xcconfig:
+//   APP_ENTITLEMENTS[sdk=iphoneos*] = Config/iOS.entitlements
+//   APP_ENTITLEMENTS[sdk=macosx*] = Config/macOS.entitlements
+APP_ENTITLEMENTS =
+APP_ENTITLEMENTS[sdk=macosx*] = Config/Local.entitlements
+
+#include? "Signing.xcconfig"

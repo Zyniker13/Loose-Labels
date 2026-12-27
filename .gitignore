@@ -3,5 +3,5 @@
 *.xcodeproj/
 Package.resolved
 App/LooseLabels/Info.plist
-App/LooseLabels/LooseLabels.entitlements
+App/Config/Signing.xcconfig
 .DS_Store

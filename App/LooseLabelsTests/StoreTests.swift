@@ -54,6 +54,36 @@ import Testing
         #expect(try Data(contentsOf: aside) == Data("not json".utf8))
     }
 
+    /// The file version 0.1.0 wrote, and one missing everything a later version might add.
+    @Test func olderFilesStillOpen() throws {
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(#"{"lessonDone":true,"records":{"4":{"checks":1,"hints":0}}}"#.utf8).write(to: file)
+        let store = Store(file: file)
+        #expect(store.lessonDone && !store.showsNumbers && store.record(4).checks == 1)
+    }
+
+    @Test func anUnfinishedPracticeShelfComesBackAndOldOnesGo() {
+        let store = Store(launch: LaunchOptions(["--fresh"]))
+        var game = ReadGame(Tutorial.read)
+        game.place(1, at: 1)
+        store.save(game, as: .day(2))
+        store.save(game, as: .extra(5))
+        store.save(game, as: .extra(6))
+        #expect(store.saved.reads.count == 2 && store.shelfToRead() == 6)
+        for label in 0..<9 { game.place(label, at: label) }
+        _ = game.check()
+        store.save(game, as: .extra(6))
+        _ = store.shelfToRead()
+        #expect(Array(store.saved.reads.keys) == [.day(2)])
+
+        var write = WriteGame(Tutorial.write)
+        write.toggle(0)
+        store.save(write, as: .extra(7))
+        #expect(store.shelfToWrite() == 7)
+        _ = store.newShelfToWrite()
+        #expect(store.saved.writes.isEmpty)
+    }
+
     @Test func draggedTextIsReadStrictly() {
         #expect(LabelDrag.label(LabelDrag.text(7)) == 7)
         for text in ["7", "loose-label:9", "loose-label:", "loose-label:-1"] { #expect(LabelDrag.label(text) == nil) }

@@ -34,6 +34,14 @@ struct ReadScreen: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
+        .toolbar {
+            if case .extra = slot, game?.progress.solved == false {
+                Button("New shelf", systemImage: "arrow.clockwise") {
+                    path = path.dropLast() + [.read(.extra(store.newShelfToRead()))]
+                }
+                .accessibilityIdentifier("new-shelf")
+            }
+        }
         .task(id: slot) { await load() }
     }
 
@@ -85,7 +93,7 @@ struct ReadScreen: View {
                             .buttonStyle(WideButtonStyle())
                     }
                 case .extra, .telegram:
-                    Button("Write one back") { path = path.dropLast() + [.write(.extra(.random(in: .min ... .max)))] }
+                    Button("Write one back") { path = path.dropLast() + [.write(.extra(store.shelfToWrite()))] }
                         .buttonStyle(WideButtonStyle())
                 }
             }

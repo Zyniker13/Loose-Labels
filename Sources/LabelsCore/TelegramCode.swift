@@ -55,6 +55,27 @@ public struct TelegramCode: Hashable, Codable, Sendable {
         self.init(seed: UInt32(truncatingIfNeeded: body >> 14), choice: Choice(bits: UInt16(body & 0x3FFF)))
     }
 
+    /// Finds the code in a whole message, so a friend's telegram can be pasted as it came.
+    public init(message: String) throws(Problem) {
+        var problem = Problem.unreadable
+        for word in message.split(whereSeparator: { $0.isWhitespace || $0 == "/" }) {
+            do throws(Problem) {
+                self = try TelegramCode(text: String(word))
+                return
+            } catch .otherEdition {
+                problem = .otherEdition
+            } catch {}
+        }
+        // A code read aloud may be typed in parts, with spaces between them.
+        do throws(Problem) {
+            self = try TelegramCode(text: message)
+        } catch .otherEdition {
+            throw .otherEdition
+        } catch {
+            throw problem
+        }
+    }
+
     private static func check(_ body: UInt64) -> UInt64 {
         var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for shift in stride(from: UInt64(0), to: 56, by: 8) {

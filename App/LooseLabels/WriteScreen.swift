@@ -29,6 +29,14 @@ struct WriteScreen: View {
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
+        .toolbar {
+            if case .extra = slot, game?.progress.finished == false {
+                Button("New shelf", systemImage: "arrow.clockwise") {
+                    path = path.dropLast() + [.write(.extra(store.newShelfToWrite()))]
+                }
+                .accessibilityIdentifier("new-shelf")
+            }
+        }
         .task(id: slot) { await load() }
     }
 
@@ -87,4 +95,5 @@ struct WriteScreen: View {
 
 extension Slot {
     var isDaily: Bool { if case .day = self { true } else { false } }
+    var isExtra: Bool { if case .extra = self { true } else { false } }
 }

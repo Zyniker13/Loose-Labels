@@ -35,14 +35,18 @@ struct HomeView: View {
                 }
 
                 VStack(spacing: 10) {
-                    Button("Write to a friend") { path.append(.write(.extra(randomSeed))) }
+                    Button("Write to a friend") { path.append(.write(.extra(store.shelfToWrite()))) }
                     Button("Open a friend’s telegram") {
                         code = ""
                         entersCode = true
                     }
                     .accessibilityIdentifier("open-telegram")
-                    Button("Practice reading") { path.append(.read(.extra(randomSeed))) }
-                    if today > 1 { Button("Earlier days") { path.append(.archive) } }
+                    Button("Practice reading") { path.append(.read(.extra(store.shelfToRead()))) }
+                        .accessibilityIdentifier("practice")
+                    if today > 1 {
+                        Button("Earlier days") { path.append(.archive) }
+                            .accessibilityIdentifier("earlier-days")
+                    }
                     Button("How to play") { path.append(.lesson) }
                 }
                 .buttonStyle(WideButtonStyle(isProminent: false))
@@ -62,13 +66,17 @@ struct HomeView: View {
         }
         .onChange(of: scenePhase) { if scenePhase == .active { today = store.today } }
         .onChange(of: store.incomingCode) { openIncoming() }
+        // A Mac window can stay open and active past midnight.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            today = store.today
+        }
         .alert("Open a telegram", isPresented: $entersCode) {
             TextField("XXXX-XXXX-XXXX", text: $code)
                 .autocorrectionDisabled()
             Button("Open") { open(code) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Type or paste the code your friend sent.")
+            Text("Type the code, or paste your friend’s whole message.")
         }
         .alert(
             "That telegram did not open",
@@ -79,8 +87,6 @@ struct HomeView: View {
             Text(problem ?? "")
         }
     }
-
-    private var randomSeed: UInt32 { .random(in: .min ... .max) }
 
     private func half(_ title: String, _ line: String, route: Route, result: String?, id: String) -> some View {
         Button {
@@ -122,12 +128,16 @@ struct HomeView: View {
     private func openIncoming() {
         guard let incoming = store.incomingCode else { return }
         store.incomingCode = nil
-        open(incoming)
+        Task {
+            // A bad code brings up an alert, which must not get in the way of Apple's age sheet.
+            await LaunchAgeCheck.shared.waitUntilFinished()
+            open(incoming)
+        }
     }
 
     private func open(_ text: String) {
         do {
-            path.append(.read(.telegram(try TelegramCode(text: text))))
+            path.append(.read(.telegram(try TelegramCode(message: text))))
         } catch .otherEdition {
             problem = "It comes from another version of Loose Labels. You both need the latest one."
         } catch {

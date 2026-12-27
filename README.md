@@ -16,7 +16,7 @@ The names and paints come from Robert Ridgway's *Color Standards and Color Nomen
 | `Sources/LabelsCore` | The rules, puzzle generator, telegram codes, and lesson. No Apple frameworks, so it builds and tests on Linux. |
 | `Sources/labels-tool` | A command line tool that prints and checks puzzles |
 | `Packages/ColorBook` | The color names and color math. A copy of a shared package: never edit it here. |
-| `App` | The SwiftUI app and its tests. XcodeGen makes the project from `App/project.yml`. |
+| `App` | The SwiftUI app and its tests. XcodeGen makes the project from `App/project.yml`, and `App/Config` holds the signing settings. |
 | `docs/DESIGN.md` | The rules in full, and why they are as they are |
 
 ## Commands
