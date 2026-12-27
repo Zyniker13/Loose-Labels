@@ -185,11 +185,15 @@ struct SettingsView: View {
                 Text(
                     "Prints each can’s lightness (L) and boldness (B), from 0 to 100. Every slip about color can be read from these numbers, so no one needs to tell the paints apart by eye. A slip compares two cans only when they clearly differ."
                 )
+                .foregroundStyle(Look.faintInk)
             }
-            Section("About the colors") {
+            Section {
                 Text(
                     "The names and paints come from Robert Ridgway’s Color Standards and Color Nomenclature (Washington, 1912), measured from its printed plates."
                 )
+            } header: {
+                // The system's own gray for headings and footers is too light for small text.
+                Text("About the colors").foregroundStyle(Look.faintInk)
             }
         }
         .formStyle(.grouped)

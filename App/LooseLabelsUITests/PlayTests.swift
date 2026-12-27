@@ -185,10 +185,12 @@ final class PlayTests: XCTestCase {
 
         private func audit(_ screen: String, _ dark: Bool) throws {
             try app.performAccessibilityAudit { issue in
-                XCTFail(
-                    "\(screen)\(dark ? " (dark)" : ""): \(issue.compactDescription), "
-                        + "\(issue.element?.identifier ?? "") \(issue.element?.label ?? "no element")")
-                return true
+                // XCTest records the issue itself, with a picture, but not which screen it was on.
+                print(
+                    "audit error: \(screen)\(dark ? " (dark)" : ""): \(issue.compactDescription), "
+                        + "\(issue.detailedDescription), \(issue.element?.debugDescription ?? "no element"), "
+                        + issue.debugDescription)
+                return false
             }
         }
 
